@@ -12,3 +12,9 @@ export const SOCIALS = {
   tiktok: 'https://www.tiktok.com/@_ticktick_0?_r=1&_t=ZS-94yuXwSYrZN',
 };
 export const upload = (path) => `${SUPABASE_URL}/storage/v1/object/public/uploads/${path}`;
+// Small WebP copy of an uploaded photo (made by the admin on upload) for cards
+// and lists; the original is used for the large gallery image.
+export const thumbPath = (path) => 'thumbs/' + path.replace(/\.[^./]+$/, '') + '.webp';
+export const thumb = (path) => upload(thumbPath(path));
+// If a small copy is ever missing, fall back to the original.
+export const fallback = (path) => `this.onerror=null;this.src='${upload(path)}'`;

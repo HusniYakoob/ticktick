@@ -1,7 +1,7 @@
 ---
 import Main from '../../layouts/Main.astro';
 import { catalogue } from '../../lib/data.js';
-import { upload } from '../../lib/config.js';
+import { thumb, fallback } from '../../lib/config.js';
 const { brands } = await catalogue();
 ---
 <Main title="All Brands — Tick Tick" description="The watch houses in the Tick Tick collection.">
@@ -21,11 +21,11 @@ const { brands } = await catalogue();
         <a href={`/brands/${brand.slug}`} class="tt-brand-row tt-reveal" style={`--delay:${i * 60}ms`}>
           <div class="tt-brand-row-logo">
             {brand.logo
-              ? <img src={upload(brand.logo)} alt={brand.name} loading="lazy">
+              ? <img src={thumb(brand.logo)} onerror={fallback(brand.logo)} alt={brand.name} loading="lazy" decoding="async">
               : <span class="tt-brand-row-initial">{brand.name.slice(0, 2).toUpperCase()}</span>}
           </div>
           <div class="tt-brand-row-info">
-            <h3 class="tt-brand-row-name">{brand.name}</h3>
+            <h2 class="tt-brand-row-name">{brand.name}</h2>
             {brand.description && <p class="tt-brand-row-desc">{[...brand.description].slice(0, 90).join('')}...</p>}
           </div>
           <div class="tt-brand-row-count">

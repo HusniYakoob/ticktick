@@ -2,7 +2,7 @@
 import Main from '../layouts/Main.astro';
 import ProductCard from '../components/ProductCard.astro';
 import { catalogue } from '../lib/data.js';
-import { upload, WHATSAPP } from '../lib/config.js';
+import { thumb, fallback, WHATSAPP } from '../lib/config.js';
 const { featuredBrands, featuredProducts } = await catalogue();
 const features = [
   { icon: 'bi-truck', text: 'Secure Island-wide Delivery' },
@@ -12,7 +12,7 @@ const features = [
 ];
 const ticker = [0, 1, 2, 3].flatMap(() => features);
 ---
-<Main description="Tick Tick: 100% original luxury watches in Sri Lanka. Explore a curated collection and inquire directly on WhatsApp.">
+<Main preload="/assets/images/hero-image-1.webp" description="Tick Tick: 100% original luxury watches in Sri Lanka. Explore a curated collection and inquire directly on WhatsApp.">
 <section class="tt-hero">
   <div class="tt-hero-canvas">
     <div class="tt-hero-gradient"></div>
@@ -36,10 +36,10 @@ const ticker = [0, 1, 2, 3].flatMap(() => features);
           <a href="/brands" class="tt-btn-outline">View Brands</a>
         </div>
       </div>
-      <div class="col-lg-4 text-center mt-5 mt-lg-0 tt-reveal" style="--delay:200ms">
+      <div class="col-lg-4 text-center mt-5 mt-lg-0 position-relative">
         <div class="tt-hero-img-wrap">
           {[1, 2, 3, 4, 5].map((n) => (
-            <img src={`/assets/images/hero-image-${n}.png`} alt="Luxury Watch"
+            <img src={`/assets/images/hero-image-${n}.webp`} width="700" height="824" alt="Luxury Watch"
               class={`img-fluid tt-floating-img tt-hero-slide${n === 1 ? ' active' : ''}`}
               style={n === 1 ? undefined : 'display: none;'}
               fetchpriority={n === 1 ? 'high' : undefined} loading={n === 1 ? undefined : 'lazy'}>
@@ -76,7 +76,7 @@ const ticker = [0, 1, 2, 3].flatMap(() => features);
       {featuredBrands.map((brand) => (
         <a href={`/brands/${brand.slug}`} class="tt-brand-pill tt-reveal">
           {brand.logo
-            ? <img src={upload(brand.logo)} alt={brand.name} class="tt-brand-pill-logo" loading="lazy">
+            ? <img src={thumb(brand.logo)} onerror={fallback(brand.logo)} alt="" class="tt-brand-pill-logo" loading="lazy" decoding="async">
             : <span class="tt-brand-pill-text">{brand.name}</span>}
           <span class="tt-brand-pill-name">{brand.name}</span>
           <i class="bi bi-arrow-up-right tt-brand-pill-arrow"></i>
@@ -118,28 +118,28 @@ const ticker = [0, 1, 2, 3].flatMap(() => features);
         <h2 class="tt-section-title mb-4">Precision.<br><span class="tt-title-accent">Trust.</span><br>Passion.</h2>
         <p class="tt-body-text">Tick Tick is built on one principle — every watch in our collection is chosen with obsessive care. We source only authentic, investment-grade timepieces from the world's most respected maisons.</p>
         <p class="tt-body-text">No prices displayed. Every inquiry is personal. We match you with the exact piece you are looking for.</p>
-        <a href="/about" class="tt-btn-primary mt-3 d-inline-flex"><span>Learn More</span><i class="bi bi-arrow-right"></i></a>
+        <a href="/about" class="tt-btn-primary mt-3 d-inline-flex"><span>Learn More<span class="visually-hidden"> about Tick Tick</span></span><i class="bi bi-arrow-right"></i></a>
       </div>
       <div class="col-lg-7">
         <div class="tt-why-grid">
           <div class="tt-why-card tt-reveal" style="--delay:0ms">
             <div class="tt-why-icon"><i class="bi bi-patch-check"></i></div>
-            <h4>Certified Warranty</h4>
+            <h3>Certified Warranty</h3>
             <p>Every timepiece comes with an authenticity guarantee and a dedicated service warranty for total peace of mind.</p>
           </div>
           <div class="tt-why-card tt-reveal" style="--delay:100ms">
             <div class="bi-gem tt-why-icon"><i class="bi bi-gem"></i></div>
-            <h4>Pristine Quality</h4>
+            <h3>Pristine Quality</h3>
             <p>Exacting standards for every piece. We exclusively source watches in mint or unworn condition for our clients.</p>
           </div>
           <div class="tt-why-card tt-reveal" style="--delay:200ms">
             <div class="tt-why-icon"><i class="bi bi-truck"></i></div>
-            <h4>Islandwide Delivery</h4>
+            <h3>Islandwide Delivery</h3>
             <p>Secure, insured, and white-glove delivery across Sri Lanka. Your timepiece reaches you in perfect safety.</p>
           </div>
           <div class="tt-why-card tt-reveal" style="--delay:300ms">
             <div class="tt-why-icon"><i class="bi bi-person-badge"></i></div>
-            <h4>Customer Support</h4>
+            <h3>Customer Support</h3>
             <p>Beyond privacy, we offer dedicated one-on-one guidance & friendly support you with expert advice and after-purchase care, anytime.</p>
           </div>
         </div>

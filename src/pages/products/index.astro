@@ -35,7 +35,7 @@ const products = brandSlug ? (currentBrand ? all.filter((p) => p.brand_id === cu
       </div>
     ) : (
       <div class="tt-products-grid mt-5">
-        {products.map((p, i) => <ProductCard product={p} delay={(i % 4) * 80} />)}
+        {products.map((p, i) => <ProductCard product={p} delay={(i % 4) * 80} heading="h2" eager={i < 2} />)}
       </div>
     )}
   </div>

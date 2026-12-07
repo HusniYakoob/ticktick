@@ -170,41 +170,17 @@ $(function () {
   /* ── 7. PRODUCT GALLERY THUMBS ── */
   $(document).on("click", ".tt-thumb", function () {
     var src = $(this).data("src");
+    var srcset = $(this).attr("data-srcset") || "";
     var $main = $("#mainImg");
     $main.css("opacity", 0);
     setTimeout(function () {
-      $main.attr("src", src).css("opacity", 1);
+      $main.attr({ src: src, srcset: srcset }).css("opacity", 1);
     }, 200);
     $(".tt-thumb").removeClass("active");
     $(this).addClass("active");
   });
 
-  /* ── 8. SCROLL REVEAL ── */
-  if ("IntersectionObserver" in window) {
-    var revealObserver = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            var el = entry.target;
-            var delay = el.style.getPropertyValue("--delay") || "0ms";
-            el.style.transitionDelay = delay;
-            el.classList.add("revealed");
-            revealObserver.unobserve(el);
-          }
-        });
-      },
-      { threshold: 0.1, rootMargin: "0px 0px -48px 0px" },
-    );
-
-    document.querySelectorAll(".tt-reveal").forEach(function (el) {
-      revealObserver.observe(el);
-    });
-  } else {
-    // Fallback: show all immediately
-    document.querySelectorAll(".tt-reveal").forEach(function (el) {
-      el.classList.add("revealed");
-    });
-  }
+  /* ── 8. SCROLL REVEAL: runs inline in the page layout (Main.astro). ── */
 
   /* ── 9. GALLERY TRANSITION (CSS) ── */
   var mainImg = document.getElementById("mainImg");

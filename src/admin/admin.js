@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { SUPABASE_URL, SUPABASE_KEY, WHATSAPP, upload } from '../lib/config.js';
+import { SUPABASE_URL, SUPABASE_KEY, WHATSAPP, upload, thumb, thumbPath } from '../lib/config.js';
 
 // The public site reads the catalogue live, so saved changes appear there
 // within about half a minute; nothing needs publishing.
@@ -57,14 +57,34 @@ async function prepareImage(file, { maxSide = 2000, keepUnder = 1.5e6 } = {}) {
 const extFor = (blob, name) => ({ 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/svg+xml': 'svg', 'image/gif': 'gif' }[blob.type]
   || (name.split('.').pop() || 'jpg').toLowerCase());
 
+// Small WebP copy for cards and lists (the site shows it instead of the
+// full photo); same name under thumbs/. A failure here never blocks a save:
+// the site falls back to the original.
+async function makeThumb(source, path, width) {
+  try {
+    const bmp = await createImageBitmap(source);
+    const scale = Math.min(1, width / bmp.width);
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/webp', 0.8));
+    if (!blob) return;
+    await sb.storage.from('uploads').upload(thumbPath(path), blob, { contentType: blob.type, cacheControl: '31536000', upsert: true });
+  } catch { /* keep going without a small copy */ }
+}
+
 async function uploadFile(folder, file, opts) {
   const blob = await prepareImage(file, opts);
   const path = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 10)}.${extFor(blob, file.name || '')}`;
   const { error } = await sb.storage.from('uploads').upload(path, blob, { contentType: blob.type || file.type, cacheControl: '31536000' });
   if (error) throw error;
+  await makeThumb(blob, path, folder === 'brands' ? 400 : 640);
   return path;
 }
-const removeFiles = async (paths) => { const p = paths.filter(Boolean); if (p.length) await sb.storage.from('uploads').remove(p); };
+const removeFiles = async (paths) => {
+  const p = paths.filter(Boolean);
+  if (p.length) await sb.storage.from('uploads').remove([...p, ...p.map(thumbPath)]);
+};
 
 function check(res) { if (res.error) throw res.error; return res.data; }
 function errText(e) { return esc(e?.message || String(e)); }
@@ -120,7 +140,7 @@ async function brandsList() {
     <thead><tr><th>#</th><th>Logo</th><th>Name</th><th>Featured</th><th>Order</th><th>Actions</th></tr></thead>
     <tbody>${brands.length ? brands.map((b, i) => `<tr>
       <td class="tt-td-num">${pad(i + 1)}</td>
-      <td>${b.logo ? `<img src="${upload(b.logo)}" class="tt-table-thumb" alt="">` : `<div class="tt-table-initial">${esc(b.name.slice(0, 2).toUpperCase())}</div>`}</td>
+      <td>${b.logo ? `<img src="${thumb(b.logo)}" onerror="this.onerror=null;this.src='${upload(b.logo)}'" class="tt-table-thumb" alt="">` : `<div class="tt-table-initial">${esc(b.name.slice(0, 2).toUpperCase())}</div>`}</td>
       <td><p class="tt-td-title">${esc(b.name)}</p><p class="tt-td-sub">${esc(b.slug)} · ${products.filter((p) => p.brand_id === b.id).length} products</p></td>
       <td>${b.is_featured ? '<span class="tt-badge tt-badge-lime">Featured</span>' : '<span class="tt-badge tt-badge-muted">No</span>'}</td>
       <td class="tt-td-center">${b.sort_order}</td>
@@ -232,7 +252,7 @@ async function productsList() {
 
   const rows = products.map((p, i) => ({ p, html: `<tr>
     <td class="tt-td-num">${pad(i + 1)}</td>
-    <td>${firstImg.has(p.id) ? `<img src="${upload(firstImg.get(p.id))}" class="tt-table-thumb" alt="" loading="lazy">` : '<div class="tt-table-initial"><i class="bi bi-watch"></i></div>'}</td>
+    <td>${firstImg.has(p.id) ? `<img src="${thumb(firstImg.get(p.id))}" onerror="this.onerror=null;this.src='${upload(firstImg.get(p.id))}'" class="tt-table-thumb" alt="" loading="lazy">` : '<div class="tt-table-initial"><i class="bi bi-watch"></i></div>'}</td>
     <td><p class="tt-td-title">${esc(p.name)}</p></td>
     <td><span class="tt-badge tt-badge-teal">${esc(brandName.get(p.brand_id))}</span></td>
     <td class="tt-td-sub">${esc(p.model)}</td>
@@ -296,7 +316,7 @@ async function productForm(id) {
         <div class="tt-card-body">
           <div class="tt-img-grid mb-4" id="currentImages" ${images.length ? '' : 'hidden'}>
             ${images.map((img) => `<div class="tt-img-item" data-img="${img.id}">
-              <img src="${upload(img.image_path)}" alt="">
+              <img src="${thumb(img.image_path)}" onerror="this.onerror=null;this.src='${upload(img.image_path)}'" alt="">
               ${img.is_primary ? '<span class="tt-img-primary">Primary</span>' : `<button type="button" class="tt-img-make" data-primary="${img.id}">Make primary</button>`}
               <button type="button" class="tt-img-del" data-del-img="${img.id}" aria-label="Remove image"><i class="bi bi-x-lg"></i></button></div>`).join('')}
           </div>

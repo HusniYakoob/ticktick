@@ -20,3 +20,13 @@ through the `admin_save_user` / `admin_delete_user` database functions.
     npm ci && npm run dev
 
 Commits must use an identity linked to a GitHub account, or Vercel refuses the deploy.
+
+## Page speed
+- Fonts (Barlow, Inter), Bootstrap and Bootstrap Icons are served from
+  `public/assets`. Bootstrap/icon CSS is trimmed to what the pages use and the
+  icon font is cut to the icons used: after adding a Bootstrap class or a
+  `bi-*` icon to a public page, run `bash scripts/vendor-css.sh` (needs
+  `pip install fonttools brotli` for the icon font).
+- Watch photos and brand logos have small WebP copies under `thumbs/` in
+  Supabase storage, used by cards and lists; the admin makes them on upload.
+- Site images are WebP.

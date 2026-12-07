@@ -1,7 +1,7 @@
 ---
 import Main from '../../layouts/Main.astro';
 import { catalogue } from '../../lib/data.js';
-import { upload, WHATSAPP } from '../../lib/config.js';
+import { upload, thumb, fallback, WHATSAPP } from '../../lib/config.js';
 
 const { products } = await catalogue();
 const product = products.find((p) => p.slug === Astro.params.slug);
@@ -28,14 +28,15 @@ const metaDesc = desc ? desc.replace(/\s+/g, ' ').slice(0, 155) : `${product.bra
         {images.length > 0 ? (
           <div class="tt-gallery">
             <div class="tt-gallery-stage" id="galleryStage">
-              <img src={upload(images[0].image_path)} alt={product.name} id="mainImg" class="tt-gallery-main-img" fetchpriority="high">
+              {/* Phones get the 640px copy; larger screens the original photo. */}
+              <img src={upload(images[0].image_path)} srcset={`${thumb(images[0].image_path)} 640w, ${upload(images[0].image_path)} 1400w`} sizes="(max-width: 991px) 100vw, 50vw" alt={product.name} id="mainImg" class="tt-gallery-main-img" fetchpriority="high">
               <div class="tt-gallery-zoom-hint"><i class="bi bi-zoom-in"></i></div>
             </div>
             {images.length > 1 && (
               <div class="tt-gallery-thumbs">
                 {images.map((img, i) => (
-                  <div class={`tt-thumb${i === 0 ? ' active' : ''}`} data-src={upload(img.image_path)}>
-                    <img src={upload(img.image_path)} alt="" loading="lazy">
+                  <div class={`tt-thumb${i === 0 ? ' active' : ''}`} data-src={upload(img.image_path)} data-srcset={`${thumb(img.image_path)} 640w, ${upload(img.image_path)} 1400w`}>
+                    <img src={thumb(img.image_path)} onerror={fallback(img.image_path)} alt="" loading="lazy" decoding="async">
                   </div>
                 ))}
               </div>
