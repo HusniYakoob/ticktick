@@ -1,6 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_KEY, WHATSAPP, upload } from '../lib/config.js';
 
+// The public site reads the catalogue live, so saved changes appear there
+// within about half a minute; nothing needs publishing.
+
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,20 +25,6 @@ function flash(type, html, target = 'flash') {
 // A flash to show on the next view (after navigating).
 let pendingFlash = null;
 const go = (hash, f) => { pendingFlash = f || null; location.hash = hash; };
-
-/* ── Publishing: rebuild the public website after a change ── */
-async function publish() {
-  const { data } = await sb.from('settings').select('value').eq('key', 'deploy_hook').maybeSingle();
-  const hook = data?.value?.trim();
-  if (!hook) return 'Saved. <b>The website is not updated yet</b>: add the Vercel deploy hook under <a href="#/settings">Website Updates</a> so changes go live automatically.';
-  try {
-    // Vercel answers without CORS headers; no-cors still delivers the POST.
-    await fetch(hook, { method: 'POST', mode: 'no-cors' });
-    return 'Saved. The website will show the change in about a minute.';
-  } catch {
-    return 'Saved, but the website update could not be started. Try <a href="#/settings">Publish now</a>.';
-  }
-}
 
 /* ── Helpers ─────────────────────────────────────────────── */
 function slugify(name) {
@@ -94,13 +83,12 @@ async function dashboard() {
   const [b, p, a] = await Promise.all([
     sb.from('brands').select('id', { count: 'exact', head: true }),
     sb.from('products').select('id', { count: 'exact', head: true }),
-    sb.from('admins').select('email', { count: 'exact', head: true }),
+    sb.from('admin_users').select('id', { count: 'exact', head: true }),
   ]);
-  const user = (await sb.auth.getUser()).data.user;
-  view().innerHTML = header('Dashboard', `Welcome back, <strong>${esc(user?.email)}</strong>`,
+  view().innerHTML = header('Dashboard', `Welcome back, <strong>${esc(me.username)}</strong>`,
     `<a href="/" target="_blank" class="tt-btn-outline-sm"><i class="bi bi-globe me-1"></i>View Store</a>`) + `
   <div class="row g-4 mb-5">
-    ${[['teal', 'award', 'Total Brands', b.count, '#/brands'], ['lime', 'watch', 'Total Products', p.count, '#/products'], ['dark', 'people', 'Admin Users', a.count, '']]
+    ${[['teal', 'award', 'Total Brands', b.count, '#/brands'], ['lime', 'watch', 'Total Products', p.count, '#/products'], ['dark', 'people', 'Admin Users', a.count, me.role === 'superadmin' ? '#/users' : '']]
       .map(([c, i, l, n, h]) => `<div class="col-sm-6 col-lg-4"><div class="tt-stat-card tt-stat-${c}"><div class="tt-stat-icon"><i class="bi bi-${i}"></i></div>
         <div class="tt-stat-body"><p class="tt-stat-label">${l}</p><h2 class="tt-stat-num">${n ?? '—'}</h2></div>
         ${h ? `<a href="${h}" class="tt-stat-link"><i class="bi bi-arrow-right"></i></a>` : ''}</div></div>`).join('')}
@@ -157,7 +145,7 @@ async function brandsList() {
       }
       check(await sb.from('brands').delete().eq('id', b.id));
       await removeFiles([b.logo]);
-      pendingFlash = ['success', await publish()];
+      pendingFlash = ['success', 'Brand deleted.'];
       brandsList().then(showPending);
     } catch (e) { flash('error', errText(e)); }
   });
@@ -218,7 +206,7 @@ async function brandForm(id) {
       if (brand) check(await sb.from('brands').update(row).eq('id', brand.id));
       else { row.slug = await uniqueSlug('brands', name); check(await sb.from('brands').insert(row)); }
       await removeFiles([oldLogo]);
-      go('#/brands', ['success', await publish()]);
+      go('#/brands', ['success', brand ? 'Brand updated.' : 'Brand created.']);
     } catch (err) { flash('error', errText(err)); } finally { busy(form, false); }
   };
 }
@@ -273,7 +261,7 @@ async function deleteProduct(id) {
     const imgs = check(await sb.from('product_images').select('image_path').eq('product_id', id));
     check(await sb.from('products').delete().eq('id', id));
     await removeFiles(imgs.map((x) => x.image_path));
-    pendingFlash = ['success', await publish()];
+    pendingFlash = ['success', 'Product deleted.'];
     productsList().then(showPending);
   } catch (e) { flash('error', errText(e)); }
 }
@@ -346,7 +334,7 @@ async function productForm(id) {
       await removeFiles([img.image_path]);
       const rest = images.filter((x) => x.id !== img.id);
       if (img.is_primary && rest.length) check(await sb.from('product_images').update({ is_primary: true }).eq('id', rest[0].id));
-      pendingFlash = ['success', await publish()];
+      pendingFlash = ['success', 'Image removed.'];
       productForm(id).then(showPending);
     } catch (e) { flash('error', errText(e)); }
   });
@@ -354,7 +342,7 @@ async function productForm(id) {
     try {
       check(await sb.from('product_images').update({ is_primary: false }).eq('product_id', id));
       check(await sb.from('product_images').update({ is_primary: true }).eq('id', Number(btn.dataset.primary)));
-      pendingFlash = ['success', await publish()];
+      pendingFlash = ['success', 'Primary image updated.'];
       productForm(id).then(showPending);
     } catch (e) { flash('error', errText(e)); }
   });
@@ -386,85 +374,126 @@ async function productForm(id) {
           hasPrimary = true;
         }
       }
-      go('#/products', ['success', await publish()]);
+      go('#/products', ['success', product ? 'Product updated.' : 'Product created.']);
     } catch (err) { flash('error', errText(err)); } finally { busy(form, false); }
   };
 }
 
-/* Change password */
-function passwordView() {
-  view().innerHTML = header('Change Password', 'Choose a new password for your admin login') + `
-  <div class="row g-4"><div class="col-lg-6"><div class="tt-card"><div class="tt-card-body">
-    <form id="pwForm">
-      <div class="tt-form-group"><label class="tt-form-label">New Password <span class="tt-required">*</span></label>
-        <input type="password" name="pw" class="tt-form-input" minlength="8" autocomplete="new-password" required></div>
-      <div class="tt-form-group"><label class="tt-form-label">Confirm New Password <span class="tt-required">*</span></label>
-        <input type="password" name="pw2" class="tt-form-input" minlength="8" autocomplete="new-password" required></div>
-      <p class="tt-note">At least 8 characters. A longer phrase is safer than a short password.</p>
-      <button type="submit" class="tt-btn-primary-sm mt-2"><i class="bi bi-check-lg me-1"></i>Update Password</button>
-    </form>
-  </div></div></div></div>`;
-  const form = $('pwForm');
-  form.onsubmit = async (e) => {
-    e.preventDefault();
-    const pw = form.pw.value, pw2 = form.pw2.value;
-    if (pw !== pw2) return flash('error', 'The two passwords do not match.');
-    busy(form, true);
-    const { error } = await sb.auth.updateUser({ password: pw });
-    busy(form, false);
-    if (error) return flash('error', errText(error));
-    form.reset();
-    flash('success', 'Password updated. Use the new password next time you sign in.');
-  };
+/* Users (Super Admin only) */
+async function usersList() {
+  const users = check(await sb.from('admin_users').select('*').order('created_at').order('username'));
+  view().innerHTML = header('Users', `${users.length} admin accounts`,
+    `<a href="#/users/new" class="tt-btn-primary-sm"><i class="bi bi-plus-lg me-1"></i>Add User</a>`) + `
+  <div class="tt-card"><div class="table-responsive"><table class="tt-table">
+    <thead><tr><th>#</th><th>User</th><th>Email</th><th>Role</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead>
+    <tbody>${users.map((u, i) => `<tr>
+      <td class="tt-td-num">${pad(i + 1)}</td>
+      <td><div class="tt-user-cell"><div class="tt-user-avatar-sm">${esc(u.username.slice(0, 1).toUpperCase())}</div><p class="tt-td-title">${esc(u.username)}</p></div></td>
+      <td class="tt-td-sub">${esc(u.email)}</td>
+      <td>${u.role === 'superadmin' ? '<span class="tt-badge tt-badge-lime">Super Admin</span>' : '<span class="tt-badge tt-badge-teal">Admin</span>'}</td>
+      <td>${u.is_active ? '<span class="tt-badge tt-badge-green">Active</span>' : '<span class="tt-badge tt-badge-muted">Inactive</span>'}</td>
+      <td class="tt-td-sub">${new Date(u.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+      <td><div class="tt-actions">
+        <a href="#/users/${u.id}" class="tt-action-btn" title="Edit"><i class="bi bi-pencil"></i></a>
+        ${u.id === me.id
+          ? '<span class="tt-action-btn tt-action-disabled" title="Cannot delete yourself"><i class="bi bi-trash"></i></span>'
+          : `<button type="button" class="tt-action-btn tt-action-danger" title="Delete" data-del-user="${u.id}"><i class="bi bi-trash"></i></button>`}
+      </div></td></tr>`).join('')}
+    </tbody></table></div></div>`;
+  view().querySelectorAll('[data-del-user]').forEach((btn) => btn.onclick = async () => {
+    if (!confirm('Delete this user?')) return;
+    try {
+      check(await sb.rpc('admin_delete_user', { p_id: btn.dataset.delUser }));
+      pendingFlash = ['success', 'User deleted.'];
+      usersList().then(showPending);
+    } catch (e) { flash('error', errText(e)); }
+  });
 }
 
-/* Website updates (deploy hook) */
-async function settingsView() {
-  const { data } = await sb.from('settings').select('value').eq('key', 'deploy_hook').maybeSingle();
-  view().innerHTML = header('Website Updates', 'The public website is rebuilt from this catalogue after every change') + `
-  <div class="row g-4"><div class="col-lg-8"><div class="tt-card"><div class="tt-card-head"><h5 class="tt-card-title">Vercel Deploy Hook</h5></div><div class="tt-card-body">
-    <form id="hookForm">
-      <div class="tt-form-group"><label class="tt-form-label">Deploy hook URL</label>
-        <input type="url" name="hook" class="tt-form-input" value="${esc(data?.value)}" placeholder="https://api.vercel.com/v1/integrations/deploy/..." pattern="https://api\\.vercel\\.com/.+"></div>
-      <p class="tt-note">Vercel → the Tick Tick project → Settings → Git → Deploy Hooks: create one for the <b>main</b> branch and paste the link here. Only signed-in admins can see it.</p>
-      <div class="d-flex gap-2 mt-3">
-        <button type="submit" class="tt-btn-primary-sm"><i class="bi bi-check-lg me-1"></i>Save</button>
-        <button type="button" class="tt-btn-outline-sm" id="publishNow"><i class="bi bi-arrow-repeat me-1"></i>Publish now</button>
+async function userForm(id) {
+  const user = id ? check(await sb.from('admin_users').select('*').eq('id', id).maybeSingle()) : null;
+  if (id && !user) return go('#/users', ['error', 'Not found.']);
+  const title = user ? 'Edit User' : 'Add User';
+  view().innerHTML = header(title, user ? 'Update user account details' : 'Create a new admin account',
+    `<a href="#/users" class="tt-btn-outline-sm"><i class="bi bi-arrow-left me-1"></i>Back</a>`) + `
+  <div class="row g-4"><div class="col-lg-7"><div class="tt-card"><div class="tt-card-head"><h5 class="tt-card-title">Account Details</h5></div><div class="tt-card-body">
+    <form id="userForm">
+      <div class="row g-3">
+        <div class="col-md-6"><div class="tt-form-group"><label class="tt-form-label">Username <span class="tt-required">*</span></label>
+          <input type="text" name="username" class="tt-form-input" value="${esc(user?.username)}" placeholder="e.g. johndoe" required maxlength="100" autocapitalize="off"></div></div>
+        <div class="col-md-6"><div class="tt-form-group"><label class="tt-form-label">Email <span class="tt-required">*</span></label>
+          <input type="email" name="email" class="tt-form-input" value="${esc(user?.email)}" placeholder="john@example.com" required maxlength="150"></div></div>
+        <div class="col-md-6"><div class="tt-form-group"><label class="tt-form-label">Password ${user ? '<span class="tt-form-hint">(leave blank to keep current)</span>' : '<span class="tt-required">*</span>'}</label>
+          <div class="tt-input-wrap"><input type="password" name="password" class="tt-form-input" id="userPw" placeholder="Min. 6 characters" minlength="6" autocomplete="new-password" ${user ? '' : 'required'}>
+            <button type="button" class="tt-input-eye" id="userPwEye" aria-label="Show password"><i class="bi bi-eye"></i></button></div></div></div>
+        <div class="col-md-6"><div class="tt-form-group"><label class="tt-form-label">Role <span class="tt-required">*</span></label>
+          <select name="role" class="tt-form-input" required>
+            <option value="admin" ${user?.role === 'admin' ? 'selected' : ''}>Admin</option>
+            <option value="superadmin" ${user?.role === 'superadmin' ? 'selected' : ''}>Super Admin</option>
+          </select></div></div>
+        <div class="col-12"><div class="tt-toggle-field"><input type="checkbox" name="is_active" id="is_active" ${!user || user.is_active ? 'checked' : ''}>
+          <label for="is_active"><span class="tt-toggle-switch"></span><span class="tt-toggle-text">Account is active</span></label></div></div>
       </div>
+      <div class="tt-form-footer mt-4"><div></div><div class="d-flex gap-2">
+        <a href="#/users" class="tt-btn-outline-sm">Cancel</a>
+        <button type="submit" class="tt-btn-primary-sm"><i class="bi bi-check-lg me-1"></i>${user ? 'Update User' : 'Create User'}</button>
+      </div></div>
     </form>
+  </div></div></div>
+  <div class="col-lg-5"><div class="tt-card tt-card-hint"><div class="tt-card-body"><h6 class="tt-hint-title"><i class="bi bi-shield-lock me-2"></i>Role Permissions</h6>
+    <div class="tt-role-info">
+      <div class="tt-role-row"><span class="tt-badge tt-badge-lime">Super Admin</span><p>Full access — can manage brands, products, and all users including other admins.</p></div>
+      <div class="tt-role-row"><span class="tt-badge tt-badge-teal">Admin</span><p>Limited access — can manage brands and products only. Cannot access user management.</p></div>
+    </div>
   </div></div></div></div>`;
-  const form = $('hookForm');
+  $('userPwEye').onclick = () => { const f = $('userPw'); f.type = f.type === 'password' ? 'text' : 'password'; };
+  const form = $('userForm');
   form.onsubmit = async (e) => {
     e.preventDefault();
+    busy(form, true);
     try {
-      const value = form.hook.value.trim();
-      check(await sb.from('settings').upsert({ key: 'deploy_hook', value, updated_at: new Date().toISOString() }));
-      flash('success', value ? 'Saved. Changes now go live automatically.' : 'Removed.');
-    } catch (err) { flash('error', errText(err)); }
+      check(await sb.rpc('admin_save_user', {
+        p_id: user?.id ?? null, p_username: form.username.value, p_email: form.email.value,
+        p_password: form.password.value || null, p_role: form.role.value, p_active: form.is_active.checked,
+      }));
+      go('#/users', ['success', user ? 'User updated.' : 'User created.']);
+    } catch (err) { flash('error', errText(err)); } finally { busy(form, false); }
   };
-  $('publishNow').onclick = async () => flash('success', (await publish()).replace(/^Saved\. /, ''));
 }
 
 /* ── Router & auth ───────────────────────────────────────── */
 function showPending() { if (pendingFlash) { flash(...pendingFlash); pendingFlash = null; } }
 
+let me = null;
+function showLogin(msg) {
+  document.body.className = 'tt-login-body';
+  $('appView').hidden = true; $('loginView').hidden = false;
+  document.title = 'Admin Login — Tick Tick';
+  if (msg) flash(...msg, 'loginFlash');
+}
+
 async function route() {
   const { data: { session } } = await sb.auth.getSession();
   $('boot').hidden = true;
-  if (!session) {
-    document.body.className = 'tt-login-body';
-    $('appView').hidden = true; $('loginView').hidden = false;
-    document.title = 'Admin Login — Tick Tick';
-    return;
+  if (!session) return showLogin();
+  me = (await sb.from('admin_users').select('*').eq('id', session.user.id).maybeSingle()).data;
+  if (!me || !me.is_active) {
+    await sb.auth.signOut();
+    return showLogin(['error', 'This account does not have admin access.']);
   }
   document.body.className = 'tt-admin-body';
   $('loginView').hidden = true; $('appView').hidden = false;
-  const email = session.user.email || '';
-  $('userName').textContent = email.split('@')[0];
-  $('userAvatar').textContent = (email[0] || 'A').toUpperCase();
+  $('userName').textContent = me.username;
+  $('userAvatar').textContent = me.username.slice(0, 1).toUpperCase();
+  $('userRole').textContent = me.role;
+  $('systemNav').hidden = me.role !== 'superadmin';
 
   const [, section = 'dashboard', sub] = (location.hash || '#/dashboard').split('/');
-  if (section === 'logout') { await sb.auth.signOut(); location.hash = ''; return route(); }
+  if (section === 'logout') {
+    await sb.auth.signOut();
+    history.replaceState(null, '', location.pathname);
+    return showLogin(['success', 'You have been logged out.']);
+  }
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === section));
   $('ttSidebar').classList.remove('open'); $('sidebarBackdrop').classList.remove('open');
   $('flash').innerHTML = '';
@@ -472,8 +501,10 @@ async function route() {
   try {
     if (section === 'brands') await (sub ? brandForm(sub === 'new' ? null : Number(sub)) : brandsList());
     else if (section === 'products') await (sub ? productForm(sub === 'new' ? null : Number(sub)) : productsList());
-    else if (section === 'password') passwordView();
-    else if (section === 'settings') await settingsView();
+    else if (section === 'users') {
+      if (me.role !== 'superadmin') return go('#/dashboard', ['error', 'Access denied.']);
+      await (sub ? userForm(sub === 'new' ? null : sub) : usersList());
+    }
     else await dashboard();
     showPending();
   } catch (e) {
@@ -485,20 +516,17 @@ async function route() {
 $('loginForm').onsubmit = async (e) => {
   e.preventDefault();
   const form = e.target;
+  const login = $('loginUser').value.trim();
+  const password = $('pwField').value;
+  if (!login || !password) return flash('error', 'Please fill in all fields.', 'loginFlash');
   busy(form, true);
-  const { data, error } = await sb.auth.signInWithPassword({ email: $('loginEmail').value.trim(), password: $('pwField').value });
-  if (!error) {
-    // Signed in, but only listed admins may manage the store.
-    const { data: rows } = await sb.from('admins').select('email').eq('email', data.user.email);
-    if (!rows?.length) {
-      await sb.auth.signOut();
-      busy(form, false);
-      return flash('error', 'This account does not have admin access.', 'loginFlash');
-    }
-  }
+  // A username maps to the account's email, which Supabase signs in with.
+  const { data: email } = await sb.rpc('admin_login_email', { p_login: login });
+  const { error } = email ? await sb.auth.signInWithPassword({ email, password }) : { error: true };
   busy(form, false);
-  if (error) return flash('error', 'Invalid email or password.', 'loginFlash');
+  if (error) return flash('error', 'Invalid username or password.', 'loginFlash');
   $('loginFlash').innerHTML = '';
+  $('pwField').value = '';
   if (location.hash === '#/dashboard') route();
   else location.hash = '#/dashboard';
 };

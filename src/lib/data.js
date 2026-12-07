@@ -9,9 +9,15 @@ async function rest(path) {
   return res.json();
 }
 
-let cache;
+// One read serves every part of a page (layout, page, footer); it is never
+// kept longer than a few seconds, so edits in the admin always come through.
+let cache, cachedAt = 0;
 export function catalogue() {
-  cache ??= (async () => {
+  if (!cache || Date.now() - cachedAt > 5000) { cachedAt = Date.now(); cache = load(); cache.catch(() => { cache = null; }); }
+  return cache;
+}
+function load() {
+  return (async () => {
     const [brands, products, images] = await Promise.all([
       rest('brands?select=*&order=sort_order.asc,id.asc'),
       rest('products?select=*&order=sort_order.asc,id.asc&limit=10000'),
@@ -39,5 +45,4 @@ export function catalogue() {
       featuredProducts: products.filter((p) => p.is_featured),
     };
   })();
-  return cache;
 }

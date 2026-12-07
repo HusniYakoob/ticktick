@@ -3,11 +3,9 @@ import Main from '../../layouts/Main.astro';
 import { catalogue } from '../../lib/data.js';
 import { upload, WHATSAPP } from '../../lib/config.js';
 
-export async function getStaticPaths() {
-  const { products } = await catalogue();
-  return products.map((product) => ({ params: { slug: product.slug }, props: { product } }));
-}
-const { product } = Astro.props;
+const { products } = await catalogue();
+const product = products.find((p) => p.slug === Astro.params.slug);
+if (!product) return Astro.rewrite('/404');
 const images = product.images;
 const url = new URL(`/products/${product.slug}`, Astro.site).href;
 const waText = `Hello, I would like to inquire about:\nProduct: ${product.name}\nModel: ${product.model}\nLink: ${url}`;

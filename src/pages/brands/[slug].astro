@@ -4,14 +4,10 @@ import ProductCard from '../../components/ProductCard.astro';
 import { catalogue } from '../../lib/data.js';
 import { upload } from '../../lib/config.js';
 
-export async function getStaticPaths() {
-  const { brands, products } = await catalogue();
-  return brands.map((brand) => ({
-    params: { slug: brand.slug },
-    props: { brand, products: products.filter((p) => p.brand_id === brand.id) },
-  }));
-}
-const { brand, products } = Astro.props;
+const { brands, products: all } = await catalogue();
+const brand = brands.find((b) => b.slug === Astro.params.slug);
+if (!brand) return Astro.rewrite('/404');
+const products = all.filter((p) => p.brand_id === brand.id);
 ---
 <Main title={`${brand.name} Collection — Tick Tick`} description={brand.description || `Original ${brand.name} watches at Tick Tick.`} image={brand.logo ? upload(brand.logo) : undefined}>
 <section class="tt-page-hero">

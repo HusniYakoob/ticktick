@@ -1,4 +1,5 @@
 ---
+export const prerender = true;
 // Admin panel: one static page. Signing in, reading and saving all go
 // straight to Supabase from the browser; row level security only lets the
 // emails in the admins table change anything.
@@ -41,10 +42,10 @@
       <div id="loginFlash"></div>
       <form id="loginForm">
         <div class="tt-form-group">
-          <label class="tt-form-label" for="loginEmail">Email</label>
+          <label class="tt-form-label" for="loginUser">Username</label>
           <div class="tt-input-wrap">
             <i class="bi bi-person tt-input-icon"></i>
-            <input type="email" id="loginEmail" class="tt-form-input tt-input-padded" placeholder="Enter email" autocomplete="username" required>
+            <input type="text" id="loginUser" class="tt-form-input tt-input-padded" placeholder="Enter username" autocomplete="username" autocapitalize="off" required>
           </div>
         </div>
         <div class="tt-form-group">
@@ -76,9 +77,10 @@
         <div class="tt-nav-group-label">Catalogue</div>
         <a href="#/brands" class="tt-slink" data-nav="brands"><span class="tt-slink-icon"><i class="bi bi-award"></i></span><span class="tt-slink-label">Brands</span></a>
         <a href="#/products" class="tt-slink" data-nav="products"><span class="tt-slink-icon"><i class="bi bi-watch"></i></span><span class="tt-slink-label">Products</span></a>
-        <div class="tt-nav-group-label">System</div>
-        <a href="#/password" class="tt-slink" data-nav="password"><span class="tt-slink-icon"><i class="bi bi-key"></i></span><span class="tt-slink-label">Change Password</span></a>
-        <a href="#/settings" class="tt-slink" data-nav="settings"><span class="tt-slink-icon"><i class="bi bi-gear"></i></span><span class="tt-slink-label">Website Updates</span></a>
+        <div id="systemNav" hidden>
+          <div class="tt-nav-group-label">System</div>
+          <a href="#/users" class="tt-slink" data-nav="users"><span class="tt-slink-icon"><i class="bi bi-people"></i></span><span class="tt-slink-label">Users</span></a>
+        </div>
       </nav>
       <div class="tt-sidebar-foot">
         <a href="/" class="tt-slink" target="_blank"><span class="tt-slink-icon"><i class="bi bi-globe"></i></span><span class="tt-slink-label">View Store</span></a>
@@ -95,7 +97,7 @@
             <div class="tt-user-avatar" id="userAvatar">A</div>
             <div class="tt-user-info">
               <span class="tt-user-name" id="userName"></span>
-              <span class="tt-user-role">admin</span>
+              <span class="tt-user-role" id="userRole"></span>
             </div>
           </div>
         </div>
