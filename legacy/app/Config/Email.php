@@ -37,7 +37,7 @@ class Email extends BaseConfig
     /**
      * Password: Use the email account’s password.
      */
-    public string $SMTPPass = 'hello@ticktick';
+    public string $SMTPPass = ''; // removed: set from the environment, never in code
 
     /**
      * SMTP Port: 465 (Secure SSL/TLS)
