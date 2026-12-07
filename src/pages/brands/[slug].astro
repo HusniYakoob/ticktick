@@ -1,0 +1,51 @@
+---
+import Main from '../../layouts/Main.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import { catalogue } from '../../lib/data.js';
+import { upload } from '../../lib/config.js';
+
+export async function getStaticPaths() {
+  const { brands, products } = await catalogue();
+  return brands.map((brand) => ({
+    params: { slug: brand.slug },
+    props: { brand, products: products.filter((p) => p.brand_id === brand.id) },
+  }));
+}
+const { brand, products } = Astro.props;
+---
+<Main title={`${brand.name} Collection — Tick Tick`} description={brand.description || `Original ${brand.name} watches at Tick Tick.`} image={brand.logo ? upload(brand.logo) : undefined}>
+<section class="tt-page-hero">
+  <div class="tt-page-hero-bg"></div>
+  <div class="container-fluid px-4 px-lg-5 position-relative">
+    <nav class="tt-breadcrumbs tt-reveal">
+      <a href="/brands">Brands</a>
+      <i class="bi bi-chevron-right"></i>
+      <span>{brand.name}</span>
+    </nav>
+    <h1 class="tt-page-headline tt-reveal">{brand.name}</h1>
+    {brand.description && <p class="tt-page-hero-sub tt-reveal" style="max-width:640px">{brand.description}</p>}
+  </div>
+</section>
+
+<section class="tt-section">
+  <div class="container-fluid px-4 px-lg-5">
+    {products.length === 0 ? (
+      <div class="tt-empty tt-reveal">
+        <i class="bi bi-watch"></i>
+        <p>No timepieces found for this brand yet.</p>
+        <a href="/products" class="tt-btn-outline-dark">Browse All Collection</a>
+      </div>
+    ) : (
+      <>
+        <div class="tt-section-header mb-4 tt-reveal">
+          <p class="tt-overline">{products.length} timepiece{products.length !== 1 ? 's' : ''}</p>
+          <h2 class="tt-section-title">{brand.name} <span class="tt-title-accent">Collection</span></h2>
+        </div>
+        <div class="tt-products-grid">
+          {products.map((p, i) => <ProductCard product={p} delay={i * 80} />)}
+        </div>
+      </>
+    )}
+  </div>
+</section>
+</Main>

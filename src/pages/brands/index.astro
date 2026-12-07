@@ -1,0 +1,41 @@
+---
+import Main from '../../layouts/Main.astro';
+import { catalogue } from '../../lib/data.js';
+import { upload } from '../../lib/config.js';
+const { brands } = await catalogue();
+---
+<Main title="All Brands — Tick Tick" description="The watch houses in the Tick Tick collection.">
+<section class="tt-page-hero">
+  <div class="tt-page-hero-bg"></div>
+  <div class="container-fluid px-4 px-lg-5 position-relative">
+    <p class="tt-overline tt-reveal">The Maisons</p>
+    <h1 class="tt-page-headline tt-reveal">All <span class="tt-title-accent">Brands</span></h1>
+    <p class="tt-page-hero-sub tt-reveal">{brands.length} prestige houses</p>
+  </div>
+</section>
+
+<section class="tt-section">
+  <div class="container-fluid px-4 px-lg-5">
+    <div class="tt-brands-list">
+      {brands.map((brand, i) => (
+        <a href={`/brands/${brand.slug}`} class="tt-brand-row tt-reveal" style={`--delay:${i * 60}ms`}>
+          <div class="tt-brand-row-logo">
+            {brand.logo
+              ? <img src={upload(brand.logo)} alt={brand.name} loading="lazy">
+              : <span class="tt-brand-row-initial">{brand.name.slice(0, 2).toUpperCase()}</span>}
+          </div>
+          <div class="tt-brand-row-info">
+            <h3 class="tt-brand-row-name">{brand.name}</h3>
+            {brand.description && <p class="tt-brand-row-desc">{[...brand.description].slice(0, 90).join('')}...</p>}
+          </div>
+          <div class="tt-brand-row-count">
+            <strong>{brand.product_count}</strong>
+            <span>{brand.product_count === 1 ? 'piece' : 'pieces'}</span>
+          </div>
+          <div class="tt-brand-row-arrow"><i class="bi bi-arrow-right"></i></div>
+        </a>
+      ))}
+    </div>
+  </div>
+</section>
+</Main>

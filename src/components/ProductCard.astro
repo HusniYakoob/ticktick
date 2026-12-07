@@ -1,0 +1,19 @@
+---
+import { upload } from '../lib/config.js';
+const { product, delay = 0 } = Astro.props;
+---
+<a href={`/products/${product.slug}`} class="tt-product-card tt-reveal" style={`--delay:${delay}ms`} data-brand={product.brand_slug}>
+  <div class="tt-product-media">
+    {product.primary_image
+      ? <img src={upload(product.primary_image.image_path)} alt={product.name} class="tt-product-img" loading="lazy" decoding="async">
+      : <div class="tt-product-no-img"><i class="bi bi-watch"></i></div>}
+    <div class="tt-product-media-overlay">
+      <span class="tt-product-cta">View Details <i class="bi bi-arrow-right"></i></span>
+    </div>
+    <div class="tt-product-brand-tag">{product.brand_name}</div>
+  </div>
+  <div class="tt-product-body">
+    <h3 class="tt-product-name">{product.name}</h3>
+    <p class="tt-product-model"><i class="bi bi-upc-scan me-1"></i>{product.model}</p>
+  </div>
+</a>

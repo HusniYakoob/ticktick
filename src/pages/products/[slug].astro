@@ -1,0 +1,104 @@
+---
+import Main from '../../layouts/Main.astro';
+import { catalogue } from '../../lib/data.js';
+import { upload, WHATSAPP } from '../../lib/config.js';
+
+export async function getStaticPaths() {
+  const { products } = await catalogue();
+  return products.map((product) => ({ params: { slug: product.slug }, props: { product } }));
+}
+const { product } = Astro.props;
+const images = product.images;
+const url = new URL(`/products/${product.slug}`, Astro.site).href;
+const waText = `Hello, I would like to inquire about:\nProduct: ${product.name}\nModel: ${product.model}\nLink: ${url}`;
+const waLink = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(waText)}`;
+const desc = (product.description || '').trim();
+const metaDesc = desc ? desc.replace(/\s+/g, ' ').slice(0, 155) : `${product.brand_name} ${product.name} (${product.model}): 100% original, available to inquire at Tick Tick.`;
+---
+<Main title={`${product.name} — Tick Tick`} description={metaDesc} image={images[0] ? upload(images[0].image_path) : undefined}>
+<section class="tt-product-detail">
+  <nav class="tt-breadcrumbs tt-reveal">
+    <a href={`/brands/${product.brand_slug}`}>{product.brand_name}</a>
+    <i class="bi bi-chevron-right"></i>
+    <a href="/products">Collection</a>
+    <i class="bi bi-chevron-right"></i>
+    <span>{product.name}</span>
+  </nav>
+  <div class="container-fluid px-4 px-lg-5">
+    <div class="row g-5 mt-1">
+      <div class="col-lg-6 tt-reveal">
+        {images.length > 0 ? (
+          <div class="tt-gallery">
+            <div class="tt-gallery-stage" id="galleryStage">
+              <img src={upload(images[0].image_path)} alt={product.name} id="mainImg" class="tt-gallery-main-img" fetchpriority="high">
+              <div class="tt-gallery-zoom-hint"><i class="bi bi-zoom-in"></i></div>
+            </div>
+            {images.length > 1 && (
+              <div class="tt-gallery-thumbs">
+                {images.map((img, i) => (
+                  <div class={`tt-thumb${i === 0 ? ' active' : ''}`} data-src={upload(img.image_path)}>
+                    <img src={upload(img.image_path)} alt="" loading="lazy">
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div class="tt-no-gallery"><i class="bi bi-watch"></i></div>
+        )}
+      </div>
+
+      <div class="col-lg-6">
+        <div class="tt-detail-sticky">
+          <p class="tt-overline tt-reveal">{product.brand_name}</p>
+          <h1 class="tt-detail-title tt-reveal">{product.name}</h1>
+          <div class="tt-detail-ref tt-reveal">
+            <i class="bi bi-upc-scan"></i>
+            <span>{product.model}</span>
+          </div>
+
+          {desc && (
+            <div class="tt-detail-desc tt-reveal">
+              {desc.split('\n').map((line, i, all) => <>{line}{i < all.length - 1 && <br />}</>)}
+            </div>
+          )}
+
+          <div class="tt-detail-inquiry tt-reveal">
+            <div class="tt-inquiry-badge">
+              <i class="bi bi-shield-check"></i>
+              <span>Authentic &amp; Verified</span>
+            </div>
+            <p class="tt-inquiry-note">Price available on inquiry. No hidden fees.</p>
+            <a href={waLink} target="_blank" rel="noopener" class="tt-btn-wa-full">
+              <i class="bi bi-whatsapp"></i>
+              <span>Inquire on WhatsApp</span>
+              <i class="bi bi-arrow-right"></i>
+            </a>
+          </div>
+
+          <div class="tt-detail-specs tt-reveal">
+            <div class="tt-spec-row">
+              <span class="tt-spec-key">Brand</span>
+              <span class="tt-spec-val">{product.brand_name}</span>
+            </div>
+            <div class="tt-spec-row">
+              <span class="tt-spec-key">Reference</span>
+              <span class="tt-spec-val">{product.model}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style is:inline>
+.tt-breadcrumbs{display:flex;align-items:center;gap:.5rem;font-size:.78rem;color:rgba(255,255,255,0.4);flex-wrap:wrap;padding: 7rem 4rem 2rem;background-color: var(--teal-dark);}
+.tt-breadcrumbs a{color:#ffffff;transition:color .2s}
+.tt-breadcrumbs a:hover{color:var(--lime)}
+.tt-breadcrumbs i{font-size:.65rem}
+[data-theme="light"] .tt-breadcrumbs:not(.tt-page-hero .tt-breadcrumbs){color:var(--lime)}
+[data-theme="light"] .tt-breadcrumbs:not(.tt-page-hero .tt-breadcrumbs) a{color:#ffffff}
+@media(max-width:576px){ .tt-breadcrumbs{padding:7rem 1.5rem 2rem;} }
+</style>
+</Main>

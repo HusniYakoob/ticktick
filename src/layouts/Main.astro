@@ -1,0 +1,153 @@
+---
+import { catalogue } from '../lib/data.js';
+import { EMAIL, PHONE, PHONE_LABEL, WHATSAPP, SOCIALS } from '../lib/config.js';
+const { title = 'Tick Tick — Make Every Second Count', description = 'Tick Tick — Make Every Second Count' } = Astro.props;
+const { featuredBrands } = await catalogue();
+const footerBrands = featuredBrands.slice(0, 4);
+const path = Astro.url.pathname.replace(/\/$/, '');
+const active = (p) => (p === '' ? path === '' : path === `/${p}` || path.startsWith(`/${p}/`)) ? 'active' : '';
+const canonical = new URL(Astro.url.pathname, Astro.site).href.replace(/\/$/, '') || Astro.site.href;
+---
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{title}</title>
+<meta name="description" content={description}>
+<link rel="canonical" href={canonical}>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tick Tick">
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<meta property="og:url" content={canonical}>
+<meta property="og:image" content={Astro.props.image || new URL('/assets/images/cta-image.png', Astro.site).href}>
+<script is:inline>
+  // Set the saved theme before paint so dark mode does not flash light.
+  try { document.documentElement.setAttribute('data-theme', localStorage.getItem('tt_theme') || 'light'); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/assets/css/style.css">
+<link rel="shortcut icon" type="image/png" href="/assets/images/favicon.png">
+<link rel="preconnect" href="https://ozobxmwjwnqqbaanwebp.supabase.co">
+</head>
+<body>
+<header class="tt-header" id="ttHeader">
+  <div class="tt-header-inner">
+    <a class="tt-brand" href="/">
+      <img src="/assets/images/logo.png" alt="Tick Tick" class="tt-logo-img">
+    </a>
+
+    <nav class="tt-nav" id="ttNav">
+      <a class={`tt-nav-link ${active('')}`} href="/">Home</a>
+      <a class={`tt-nav-link ${active('brands')}`} href="/brands">Brands</a>
+      <a class={`tt-nav-link ${active('products')}`} href="/products">Collection</a>
+      <a class={`tt-nav-link ${active('about')}`} href="/about">About</a>
+      <a class={`tt-nav-link ${active('contact')}`} href="/contact">Contact</a>
+    </nav>
+
+    <div class="tt-header-actions">
+      <button class="tt-search-trigger" id="searchTrigger" aria-label="Search">
+        <i class="bi bi-search"></i>
+      </button>
+      <button class="tt-menu-btn" id="menuBtn" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="tt-search-overlay" id="searchOverlay">
+    <div class="tt-search-inner">
+      <div class="tt-search-box">
+        <i class="bi bi-search tt-search-icon"></i>
+        <input type="text" id="liveSearch" class="tt-search-input" placeholder="Search watches, brands, models..." autocomplete="off" aria-label="Search">
+        <button class="tt-search-close" id="searchClose" aria-label="Close search"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div id="searchResults" class="tt-search-results"></div>
+      <p class="tt-search-hint">Try: Rolex Submariner, Nautilus, AP Royal Oak</p>
+    </div>
+  </div>
+
+  <div class="tt-mobile-nav" id="mobileNav">
+    <a class="tt-mobile-link" href="/">Home</a>
+    <a class="tt-mobile-link" href="/brands">Brands</a>
+    <a class="tt-mobile-link" href="/products">Collection</a>
+    <a class="tt-mobile-link" href="/about">About</a>
+    <a class="tt-mobile-link" href="/contact">Contact</a>
+  </div>
+  <div class="tt-nav-backdrop" id="navBackdrop"></div>
+</header>
+
+<main id="tt-main">
+  <slot />
+</main>
+
+<footer class="tt-footer">
+  <div class="tt-footer-top">
+    <div class="container-fluid px-4 px-lg-5">
+      <div class="row g-5">
+        <div class="col-lg-4">
+          <a class="tt-brand mb-1 d-inline-block" href="/">
+            <img src="/assets/images/logo.png" alt="Tick Tick" class="tt-logo-img">
+          </a>
+          <p class="tt-footer-tagline">Where authenticity meets artistry. Explore a curated selection of 100% Original masterworks, sourced for those who know the difference.</p>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h6 class="tt-footer-heading text-white">Explore</h6>
+          <ul class="tt-footer-links">
+            <li><a href="/brands">All Brands</a></li>
+            <li><a href="/products">Collection</a></li>
+            <li><a href="/about">About Us</a></li>
+            <li><a href="/contact">Contact</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h6 class="tt-footer-heading text-white">Brands</h6>
+          <ul class="tt-footer-links">
+            {footerBrands.length
+              ? footerBrands.map((b) => <li><a href={`/brands/${b.slug}`}>{b.name}</a></li>)
+              : <li><a href="/brands">All Brands</a></li>}
+          </ul>
+        </div>
+        <div class="col-lg-4">
+          <h6 class="tt-footer-heading text-white">Get In Touch</h6>
+          <p class="tt-footer-desc">Every watch is available for direct inquiry.<br> No middlemen, no hidden fees.</p>
+          <ul class="tt-footer-contact mt-3">
+            <li><i class="bi bi-envelope"></i><a href={`mailto:${EMAIL}`}>{EMAIL}</a></li>
+            <li><i class="bi bi-telephone"></i><a href={`tel:${PHONE}`}>{PHONE_LABEL}</a></li>
+          </ul>
+          <div class="tt-footer-socials mt-4">
+            <a href={`https://wa.me/${WHATSAPP}`} class="tt-social-link" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+            <a href={SOCIALS.instagram} class="tt-social-link" target="_blank" rel="noopener" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+            <a href={SOCIALS.facebook} class="tt-social-link" target="_blank" rel="noopener" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+            <a href={SOCIALS.tiktok} class="tt-social-link" target="_blank" rel="noopener" aria-label="TikTok"><i class="bi bi-tiktok"></i></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="tt-footer-bottom">
+    <div class="container-fluid px-4 px-lg-5">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+        <p class="mb-0 text-white copy-text">© {new Date().getFullYear()} Tick Tick | All Rights Reserved | Powered By <a style="color: var(--lime);" href="https://www.halfmotion.com/" target="_blank" rel="noopener noreferrer">Half Motion</a></p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<button class="tt-dm-toggle" id="dmToggle" aria-label="Toggle dark mode">
+  <i class="bi bi-moon-fill" id="dmIcon"></i>
+</button>
+<button class="tt-scroll-top" id="scrollTop" aria-label="Scroll to top">
+  <i class="bi bi-arrow-up"></i>
+</button>
+
+<script is:inline src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script is:inline src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script is:inline src="/assets/js/app.js"></script>
+</body>
+</html>

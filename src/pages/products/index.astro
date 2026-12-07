@@ -1,0 +1,71 @@
+---
+import Main from '../../layouts/Main.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import { catalogue } from '../../lib/data.js';
+const { brands, products } = await catalogue();
+---
+<Main title="All Timepieces — Tick Tick" description="The full Tick Tick collection of 100% original timepieces. Filter by brand and inquire on WhatsApp.">
+<section class="tt-page-hero">
+  <div class="tt-page-hero-bg"></div>
+  <div class="container-fluid px-4 px-lg-5 position-relative">
+    <p class="tt-overline tt-reveal">Our Selection</p>
+    <h1 class="tt-page-headline tt-reveal">The <span class="tt-title-accent">Collection</span></h1>
+    <p class="tt-page-hero-sub tt-reveal"><span id="ttCount">{products.length}</span> curated timepieces</p>
+  </div>
+</section>
+
+<section class="tt-section">
+  <div class="container-fluid px-4 px-lg-5">
+    <div class="tt-filter-bar tt-reveal" id="ttFilter">
+      <a href="/products" class="tt-filter-chip active" data-brand="">
+        <i class="bi bi-grid-3x3-gap me-1"></i>All
+      </a>
+      {brands.map((b) => <a href={`/products?brand=${b.slug}`} class="tt-filter-chip" data-brand={b.slug}>{b.name}</a>)}
+    </div>
+
+    <div class="tt-empty tt-reveal" id="ttEmpty" style={products.length ? 'display:none' : undefined}>
+      <i class="bi bi-watch"></i>
+      <p>No timepieces found.</p>
+      <a href="/products" class="tt-btn-outline-dark">View All</a>
+    </div>
+    <div class="tt-products-grid mt-5" id="ttGrid">
+      {products.map((p, i) => <ProductCard product={p} delay={(i % 4) * 80} />)}
+    </div>
+  </div>
+</section>
+
+<script is:inline>
+// The brand filter (/products?brand=rolex) runs in the browser, so the links
+// from before keep working and switching brands needs no page load.
+(function () {
+  var chips = document.querySelectorAll('#ttFilter .tt-filter-chip');
+  var cards = document.querySelectorAll('#ttGrid .tt-product-card');
+  var count = document.getElementById('ttCount');
+  var empty = document.getElementById('ttEmpty');
+  var grid = document.getElementById('ttGrid');
+  function apply(slug) {
+    var known = !slug || Array.prototype.some.call(chips, function (c) { return c.dataset.brand === slug; });
+    var shown = 0;
+    cards.forEach(function (card) {
+      var on = known && (!slug || card.dataset.brand === slug);
+      card.style.display = on ? '' : 'none';
+      if (on) { shown++; card.classList.add('revealed'); }
+    });
+    chips.forEach(function (c) { c.classList.toggle('active', c.dataset.brand === (known ? slug : '')); });
+    count.textContent = shown;
+    empty.style.display = shown ? 'none' : '';
+    grid.style.display = shown ? '' : 'none';
+  }
+  function current() { return new URLSearchParams(location.search).get('brand') || ''; }
+  chips.forEach(function (c) {
+    c.addEventListener('click', function (e) {
+      e.preventDefault();
+      history.pushState(null, '', c.getAttribute('href'));
+      apply(c.dataset.brand);
+    });
+  });
+  window.addEventListener('popstate', function () { apply(current()); });
+  if (current()) apply(current());
+})();
+</script>
+</Main>
