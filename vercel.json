@@ -2,8 +2,37 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
-    { "source": "/home", "destination": "/" },
-    { "source": "/index.php", "destination": "/" },
-    { "source": "/index.php/:path*", "destination": "/:path*" }
+    {
+      "source": "/home",
+      "destination": "/"
+    },
+    {
+      "source": "/index.php",
+      "destination": "/"
+    },
+    {
+      "source": "/index.php/:path*",
+      "destination": "/:path*"
+    },
+    {
+      "source": "/admin/:path+",
+      "destination": "/admin",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/admin",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    }
   ]
 }
